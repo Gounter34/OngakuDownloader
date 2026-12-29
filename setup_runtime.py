@@ -47,9 +47,14 @@ def main() -> int:
         print("Preparando el proveedor de tokens de YouTube (solo la primera vez)...")
         if not (PROVIDER_DIR / "server" / "package.json").is_file():
             if PROVIDER_DIR.exists():
-                raise RuntimeError(
-                    f"La instalación incompleta no se puede reparar automáticamente: {PROVIDER_DIR}"
-                )
+                print("Limpiando una instalación incompleta anterior del proveedor...")
+                try:
+                    shutil.rmtree(PROVIDER_DIR)
+                except OSError as exc:
+                    raise RuntimeError(
+                        f"No se pudo limpiar la instalación anterior ({exc}). "
+                        "Cierra cualquier instancia de OngakuDownloader y vuelve a intentarlo."
+                    ) from exc
             run([
                 git, "clone", "--depth", "1", "--branch", PROVIDER_VERSION,
                 PROVIDER_REPOSITORY, str(PROVIDER_DIR),

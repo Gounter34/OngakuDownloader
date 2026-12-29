@@ -34,7 +34,7 @@ function Get-UsablePython {
     }
     foreach ($candidate in @($candidates | Select-Object -Unique)) {
         try {
-            $found = & $candidate -c 'import sys; assert sys.version_info >= (3,12); import venv, ensurepip, tkinter; print(sys.executable)' 2>$null
+            $found = & $candidate -c 'import sys; assert sys.version_info >= (3,12); import venv, ensurepip; print(sys.executable)' 2>$null
             if ($LASTEXITCODE -eq 0 -and $found -and (Test-Path -LiteralPath ($found | Select-Object -Last 1))) {
                 return ($found | Select-Object -Last 1)
             }
@@ -149,8 +149,8 @@ function Invoke-Setup {
     if ($LASTEXITCODE -ne 0) { throw 'Las dependencias Python tienen conflictos.' }
     $ffmpegBin = Install-FFmpeg
     $env:PATH = "$ffmpegBin;$env:PATH"
-    & $VenvPython -c "import shutil, tkinter; assert shutil.which('ffmpeg') and shutil.which('ffprobe')"
-    if ($LASTEXITCODE -ne 0) { throw 'FFmpeg, FFprobe o tkinter no estan disponibles.' }
+    & $VenvPython -c "import shutil; assert shutil.which('ffmpeg') and shutil.which('ffprobe')"
+    if ($LASTEXITCODE -ne 0) { throw 'FFmpeg o FFprobe no estan disponibles.' }
     & $VenvPython (Join-Path $AppDir 'setup_runtime.py')
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar el proveedor de tokens.' }
     Write-Host 'Instalacion completa. Para abrir la aplicacion usa start.bat.' -ForegroundColor Green

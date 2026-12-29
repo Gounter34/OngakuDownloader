@@ -1,0 +1,27 @@
+name: youtube-smoke
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  live-preflight:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - name: Build the PO token provider
+        run: python setup_runtime.py
+      - name: Live YouTube preflight
+        env:
+          ONGAKU_LIVE_TESTS: '1'
+        run: python -m unittest discover -s tests -p "test_youtube_live.py" -v

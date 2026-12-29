@@ -1,0 +1,40 @@
+name: ffmpeg-minimal
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-nasm
+            mingw-w64-ucrt-x86_64-pkgconf
+            tar
+            curl
+      - name: Build minimal FFmpeg
+        run: sh tools/build_ffmpeg_minimal.sh
+      - name: Smoke test
+        run: |
+          ./.tools/ffmpeg-minimal/bin/ffmpeg.exe -version | head -3
+          ./.tools/ffmpeg-minimal/bin/ffmpeg.exe -hide_banner -encoders | grep -E "libmp3lame|libopus| aac |mjpeg"
+          ./.tools/ffmpeg-minimal/bin/ffprobe.exe -version | head -1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-minimal-win64
+          path: |
+            .tools/ffmpeg-minimal/bin/ffmpeg.exe
+            .tools/ffmpeg-minimal/bin/ffprobe.exe

@@ -3,3 +3,5 @@ yt-dlp[default]==2026.10.26
 mutagen==1.48.1
 curl-cffi==0.17.0
 bgutil-ytdlp-pot-provider==2.0.2
+ytmusicapi==1.12.5
+waitress==3.0.2

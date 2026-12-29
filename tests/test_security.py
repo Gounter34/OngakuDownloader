@@ -28,6 +28,7 @@ class SecurityTests(unittest.TestCase):
         response = self.client.get('/', headers={'Origin': 'http://localhost'})
         self.assertEqual(response.status_code, 200)
         self.assertIn("frame-ancestors 'none'", response.headers['Content-Security-Policy'])
+        self.assertIn("media-src 'self' https:", response.headers['Content-Security-Policy'])
         self.assertEqual(response.headers['Referrer-Policy'], 'no-referrer')
 
     @patch.object(music_app.yt_dlp, 'YoutubeDL')

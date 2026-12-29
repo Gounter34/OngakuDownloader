@@ -37,3 +37,10 @@ outputs/
 
 # Portable tools installed by instalar.bat
 .tools/
+
+# Desktop build outputs
+build/
+dist/
+dist-installer/
+data/
+packaging/version_info.txt

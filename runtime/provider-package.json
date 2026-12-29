@@ -38,10 +38,10 @@
     "@commander-js/extra-typings": "^15.0.0"
   },
   "overrides": {
-    "basic-ftp": "6.2.1"
+    "basic-ftp": "6.2.8"
   },
   "allowScripts": {
-    "canvas@3.2.3": true,
+    "canvas@3.2.5": true,
     "@swc/core@1.16.0": true
   }
 }

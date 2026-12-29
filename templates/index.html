@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta id="themeColorScheme" name="color-scheme" content="dark">
   <title>OngakuDownloader</title>
   <link id="appFavicon" rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=1">
   <link rel="stylesheet" href="/static/app.css">
@@ -17,7 +17,12 @@
         <h1>OngakuDownloader</h1>
         <p class="subtitle">Tus playlists, ordenadas y listas para escuchar sin conexión.</p>
       </div>
-      <div id="serverBadge" class="server-badge">Comprobando sistema…</div>
+      <div class="hero-actions">
+        <button id="updateBanner" class="update-banner hidden" type="button"></button>
+        <button id="themeToggle" class="log-btn theme-btn" type="button" title="Cambiar a modo claro" aria-label="Cambiar a modo claro"><span aria-hidden="true">☀</span></button>
+        <button id="logBtn" class="log-btn" type="button" title="Ver el registro de diagnóstico">Registro</button>
+        <div id="serverBadge" class="server-badge">Comprobando sistema…</div>
+      </div>
     </header>
 
     <main>
@@ -27,27 +32,39 @@
           <input id="playlistUrl" type="url" placeholder="https://music.youtube.com/playlist?list=…" autocomplete="off">
           <button id="loadBtn" class="primary-btn"><span>Cargar playlist</span></button>
         </div>
-        <div class="auth-row">
-          <label for="authBrowserSelect">Sesión de YouTube</label>
-          <select id="authBrowserSelect">
-            <option value="none" selected>Sin cookies · recomendado primero</option>
-            <option value="chrome">Usar mi sesión de Chrome · puede fallar por DPAPI</option>
-            <option value="edge">Usar mi sesión de Edge · Edge cerrado</option>
-            <option value="firefox">Usar mi sesión de Firefox · recomendado</option>
-          </select>
-          <span id="authHint">Úsala solo si YouTube exige iniciar sesión, confirmar edad o verificar que no eres un bot.</span>
-        </div>
+        <p class="auth-note" role="note">Solo playlists públicas o no listadas. Las playlists privadas no están disponibles: la aplicación no usa sesiones ni cookies de navegador.</p>
         <div id="loadStatus" class="inline-status hidden" role="status"></div>
+        <div id="loadProgress" class="load-progress hidden" role="status" aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          <div class="load-progress-body">
+            <strong id="loadProgressTitle">Cargando playlist…</strong>
+            <span id="loadProgressDetail">Conectando con YouTube…</span>
+            <div id="loadProgressTrack" class="load-progress-track indeterminate"><div id="loadProgressFill"></div></div>
+          </div>
+          <button id="cancelLoadBtn" class="secondary-btn" type="button">Cancelar</button>
+        </div>
       </section>
 
       <section id="workspace" class="hidden">
         <div class="playlist-heading">
-          <div>
-            <p class="eyebrow">PLAYLIST</p>
-            <h2 id="playlistTitle">—</h2>
-            <p id="playlistMeta" class="muted"></p>
+          <div class="playlist-identity">
+            <img id="playlistCover" class="playlist-cover hidden" alt="">
+            <div>
+              <p class="eyebrow">PLAYLIST</p>
+              <h2 id="playlistTitle">—</h2>
+              <p id="playlistMeta" class="muted"></p>
+            </div>
           </div>
           <div class="selection-pill"><strong id="selectedCount">0</strong> seleccionadas</div>
+        </div>
+
+        <div id="manifestBar" class="manifest-bar hidden">
+          <span id="manifestInfo" class="manifest-info"></span>
+          <span class="manifest-actions">
+            <button id="onlyNewBtn" class="link-btn" type="button" title="Selecciona todas las canciones que no aparecen como descargadas">Solo nuevas</button>
+            <button id="importManifestBtn" class="link-btn" type="button" title="Carga el archivo ongaku-playlist.json de una descarga anterior">Importar registro (.json)</button>
+            <input id="manifestFile" type="file" accept=".json,application/json" hidden>
+          </span>
         </div>
 
         <section class="toolbar panel">
@@ -56,6 +73,33 @@
             <input id="searchInput" type="search" placeholder="Buscar por canción o artista…">
           </div>
           <button id="duplicatesBtn" class="secondary-btn">Detectar repetidas <span id="duplicateCount" class="count-badge hidden">0</span></button>
+          <div class="percent-control" title="Selecciona ese porcentaje de las canciones pendientes, empezando por las primeras de la playlist">
+            <label for="percentSelect">Porcentaje</label>
+            <select id="percentSelect">
+              <option value="10">10%</option>
+              <option value="20">20%</option>
+              <option value="25">25%</option>
+              <option value="50">50%</option>
+              <option value="75">75%</option>
+              <option value="custom">Otro %…</option>
+            </select>
+            <input id="percentCustom" class="percent-custom hidden" type="number" min="1" max="100" step="1" value="30" aria-label="Porcentaje personalizado">
+            <span id="percentSuffix" class="hidden">%</span>
+            <button id="applyPercentBtn" class="link-btn" type="button">Aplicar</button>
+          </div>
+          <div class="sort-control">
+            <button id="sortBtn" class="secondary-btn sort-btn" type="button" aria-haspopup="menu" aria-expanded="false" title="Ordenar la lista">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11v2H4zM4 11h8v2H4zM4 16h5v2H4z"/></svg>
+              Ordenar
+            </button>
+            <div id="sortMenu" class="sort-menu hidden" role="menu" aria-label="Ordenar canciones">
+              <button type="button" role="menuitemradio" data-sort="original" aria-checked="true" class="active">Orden original</button>
+              <button type="button" role="menuitemradio" data-sort="recent" aria-checked="false">Más recientes primero</button>
+              <button type="button" role="menuitemradio" data-sort="oldest" aria-checked="false">Más antiguas primero</button>
+              <button type="button" role="menuitemradio" data-sort="title" aria-checked="false">Título</button>
+              <button type="button" role="menuitemradio" data-sort="artist" aria-checked="false">Artista</button>
+            </div>
+          </div>
           <div class="view-switch" role="group" aria-label="Vista">
             <button id="gridViewBtn" class="icon-btn active" title="Cuadrícula" aria-label="Vista de cuadrícula">▦</button>
             <button id="listViewBtn" class="icon-btn" title="Lista compacta" aria-label="Vista de lista">☷</button>
@@ -73,8 +117,16 @@
             <select id="formatSelect">
               <option value="opus">Opus · fuente preferida de YouTube</option>
               <option value="m4a">M4A · buena compatibilidad</option>
-              <option value="mp3">MP3 · VBR máxima calidad</option>
+              <option value="mp3">MP3 · bitrate adaptativo</option>
             </select>
+
+            <label class="field-label" for="qualitySelect">Calidad</label>
+            <select id="qualitySelect" title="Se elige la mejor fuente disponible de cada canción según el nivel; nunca se sube el bitrate por encima de lo que ofrece la canción">
+              {% for value, label in quality_options %}
+              <option value="{{ value }}"{% if value == default_quality %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <p class="field-help">Parte del mejor Opus real de cada canción; al convertir a MP3/M4A se añade un margen proporcional (p. ej. Opus 192 → MP3 320 / M4A 256). Nunca infla canciones de baja calidad.</p>
 
             <label class="toggle-row">
               <input id="coverToggle" type="checkbox" checked>
@@ -86,6 +138,11 @@
               <button data-size="500" class="active">500</button>
               <button data-size="1000">1000</button>
             </div>
+            <label class="toggle-row" title="Muestra el título, el artista y el botón Ver letra encima de la portada (vista de cuadrícula)">
+              <input id="coverOverlayToggle" type="checkbox">
+              <span class="toggle-ui"></span>
+              <span><strong>Texto y «Ver letra» en la portada</strong><small>Superpone título, artista y botón de letra a la imagen</small></span>
+            </label>
 
             <label class="toggle-row">
               <input id="lyricsToggle" type="checkbox" checked>
@@ -93,17 +150,25 @@
               <span><strong>Descargar letras</strong><small>Cuando haya subtítulos disponibles</small></span>
             </label>
 
+            <label class="toggle-row" title="Solo afecta a M4A. Usa el codificador AAC rápido de FFmpeg: reduce aproximadamente a la mitad el tiempo de conversión, con una calidad ligeramente inferior a la del codificador normal. Activada por defecto.">
+              <input id="fastAacToggle" type="checkbox" checked>
+              <span class="toggle-ui"></span>
+              <span><strong>Conversión rápida M4A</strong><small>AAC rápido (~2× menos tiempo; activada por defecto)</small></span>
+            </label>
+
             <div class="split-fields">
-              <label>Descargas simultáneas
-                <select id="concurrencySelect">
+              <label title="Canciones que se descargan a la vez. 4 es el valor recomendado; 6 y 8 son más rápidos pero con más riesgo de fallos o límites temporales de YouTube.">Descargas simultáneas
+                <select id="concurrencySelect" title="Canciones que se descargan a la vez">
                   <option value="1">1 · máxima estabilidad</option>
-                  <option value="2" selected>2 · recomendado</option>
-                  <option value="3">3 · rápido</option>
-                  <option value="4">4 · agresivo</option>
+                  <option value="2">2 · conservador</option>
+                  <option value="3">3 · equilibrado</option>
+                  <option value="4" selected>4 · recomendado</option>
+                  <option value="6">6 · rápido</option>
+                  <option value="8">8 · agresivo</option>
                 </select>
               </label>
-              <label>Tiempo máximo/pista
-                <select id="timeoutSelect">
+              <label title="Tiempo total máximo para completar una canción, incluyendo reintentos automáticos. Si se supera, se cancela esa canción y se continúa con las demás.">Tiempo máximo/pista
+                <select id="timeoutSelect" title="Límite total por canción antes de cancelarla y pasar a la siguiente">
                   <option value="5">5 min</option>
                   <option value="10">10 min</option>
                   <option value="15" selected>15 min</option>
@@ -124,8 +189,14 @@
           </aside>
 
           <section class="catalog panel">
+            <div class="filter-chips" role="group" aria-label="Filtrar canciones por estado">
+              <button type="button" class="filter-chip active" data-status="all" aria-pressed="true">Todas <span id="countAll">0</span></button>
+              <button type="button" class="filter-chip" data-status="pending" aria-pressed="false">Pendientes <span id="countPending">0</span></button>
+              <button type="button" class="filter-chip" data-status="downloaded" aria-pressed="false">Descargadas <span id="countDownloaded">0</span></button>
+              <button type="button" class="filter-chip" data-status="failed" aria-pressed="false">Con error <span id="countFailed">0</span></button>
+            </div>
             <div class="catalog-bar">
-              <label class="check-all"><input id="selectVisible" type="checkbox" checked> Seleccionar visibles</label>
+              <label class="check-all" title="Marca o desmarca las canciones de esta página (las que ves ahora, según la búsqueda o el filtro actual)"><input id="selectVisible" type="checkbox" checked> Seleccionar página</label>
               <button id="selectAllBtn" class="link-btn">Seleccionar todas</button>
               <button id="clearAllBtn" class="link-btn">Quitar todas</button>
               <span id="resultCount" class="muted"></span>
@@ -143,7 +214,7 @@
     <div class="modal-card wide">
       <div class="modal-header">
         <div><p class="eyebrow">REVISIÓN</p><h2 id="duplicatesTitle">Canciones repetidas</h2></div>
-        <button class="close-btn" data-close="duplicatesModal" aria-label="Cerrar">×</button>
+        <button class="close-btn" data-close="duplicatesModal" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 11.6 12 5 6.4z"/></svg></button>
       </div>
       <p class="muted">Las coincidencias se agrupan aquí sin alterar la lista principal. Desmarca las versiones que no quieras descargar.</p>
       <div id="duplicateGroups" class="duplicate-groups"></div>
@@ -155,9 +226,34 @@
     <div class="modal-card">
       <div class="modal-header">
         <div><p class="eyebrow">LETRA / SUBTÍTULOS</p><h2 id="lyricsTitle">Letra</h2></div>
-        <button class="close-btn" data-close="lyricsModal" aria-label="Cerrar">×</button>
+        <button class="close-btn" data-close="lyricsModal" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 11.6 12 5 6.4z"/></svg></button>
       </div>
       <pre id="lyricsText" class="lyrics-text">Buscando…</pre>
+    </div>
+  </div>
+
+  <div id="playerLyricsModal" class="modal player-lyrics-modal hidden" role="dialog" aria-modal="true" aria-labelledby="playerLyricsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="player-lyrics-head">
+          <img id="playerLyricsCover" alt="">
+          <div><p class="eyebrow">REPRODUCTOR</p><h2 id="playerLyricsTitle">Letra</h2><span id="playerLyricsArtist"></span></div>
+        </div>
+        <button class="close-btn" data-close="playerLyricsModal" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 11.6 12 5 6.4z"/></svg></button>
+      </div>
+      <div id="playerLyricsStatus" class="lyrics-note">Buscando letra…</div>
+      <div id="playerLyricsBody" class="synced-lyrics hidden"></div>
+    </div>
+  </div>
+
+  <div id="logModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="logTitle">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div><p class="eyebrow">DIAGNÓSTICO</p><h2 id="logTitle">Registro de la aplicación</h2></div>
+        <button class="close-btn" data-close="logModal" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 11.6 12 5 6.4z"/></svg></button>
+      </div>
+      <p id="logPath" class="muted"></p>
+      <pre id="logText" class="log-text">Cargando…</pre>
     </div>
   </div>
 
@@ -168,7 +264,9 @@
       <p id="downloadSummary" class="muted">Preparando cola…</p>
       <div class="progress-track"><div id="progressFill"></div></div>
       <div class="progress-stats"><strong id="progressPercent">0%</strong><span id="progressNumbers">0 de 0</span></div>
+      <div id="downloadMetrics" class="download-metrics"></div>
       <div id="activeTracks" class="active-tracks"></div>
+      <div id="downloadResultDetails" class="download-result-details hidden"></div>
       <div class="destination-box"><span>Carpeta de destino</span><code id="destinationPath">—</code></div>
       <div class="modal-actions">
         <button id="openFolderBtn" class="secondary-btn" disabled>Abrir carpeta</button>
@@ -180,11 +278,36 @@
 
   <section id="errorsPanel" class="errors-drawer hidden">
     <div class="errors-heading">
-      <div><p class="eyebrow">REVISAR</p><h2><span id="errorCount">0</span> descargas con error</h2></div>
-      <button id="retryAllBtn" class="secondary-btn">Reintentar todas</button>
+      <div><p class="eyebrow">REVISAR</p><h2 id="issuesTitle">Revisar</h2></div>
+      <button id="retryAllBtn" class="secondary-btn">Reintentar todas las fallidas</button>
     </div>
     <div id="errorsList"></div>
+    <div id="warningsBlock" class="warnings-block hidden">
+      <div id="warningsList"></div>
+    </div>
   </section>
+
+  <div id="playerBar" class="player-bar hidden" role="region" aria-label="Reproductor de vista previa">
+    <img id="playerCover" class="player-cover" alt="">
+    <div class="player-meta">
+      <strong id="playerTitle">—</strong>
+      <span id="playerArtist" class="player-artist"></span>
+      <div class="player-progress"><input id="playerSeek" class="player-seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Posición de la canción" title="Arrastra para adelantar o atrasar (←/→ ±5 s, ↑/↓ volumen)"></div>
+    </div>
+    <div class="player-controls">
+      <button id="playerPrev" class="player-btn" type="button" aria-label="Canción anterior" title="Anterior (Shift+←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2.2v12H6zM18.5 6.2v11.6L9.8 12z"/></svg></button>
+      <button id="playerToggle" class="player-btn primary" type="button" aria-label="Reproducir o pausar" title="Pausar (Espacio)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+      <button id="playerNext" class="player-btn" type="button" aria-label="Siguiente canción" title="Siguiente (Shift+→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.8 6H18v12h-2.2zM5.5 6.2v11.6L14.2 12z"/></svg></button>
+      <button id="playerLyricsBtn" class="player-btn" type="button" aria-label="Ver letra de la canción" title="Ver letra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v2H4zM4 9h16v2H4zM4 13h11v2H4zM4 17h8v2H4z"/></svg></button>
+    </div>
+    <div class="player-volume">
+      <button id="volumeDown" class="player-btn small" type="button" aria-label="Bajar volumen" title="Bajar volumen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2H5z"/></svg></button>
+      <input id="volumeSlider" type="range" min="0" max="100" step="1" value="50" aria-label="Volumen">
+      <button id="volumeUp" class="player-btn small" type="button" aria-label="Subir volumen" title="Subir volumen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
+      <span class="volume-input-wrap"><input id="volumeNumber" class="volume-number" type="number" min="0" max="100" step="1" value="50" aria-label="Volumen (%)"><span>%</span></span>
+    </div>
+    <button id="playerClose" class="player-btn small" type="button" aria-label="Cerrar reproductor" title="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 11.6 12 5 6.4z"/></svg></button>
+  </div>
 
   <div id="toast" class="toast hidden" role="status"></div>
   <script src="/static/app.js"></script>
