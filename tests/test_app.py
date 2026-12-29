@@ -893,13 +893,14 @@ Otra línea
 
     def test_select_folder_uses_native_dialog(self):
         client = music_app.app.test_client()
-        with patch.object(webapp_module, "pick_folder", return_value="C:\\Users\\jhonq\\Music") as picker:
-            response = client.post("/api/select-folder", json={"initial": "C:\\Users\\jhonq"})
+        with tempfile.TemporaryDirectory() as initial_dir, \
+                patch.object(webapp_module, "pick_folder", return_value="C:\\Users\\jhonq\\Music") as picker:
+            response = client.post("/api/select-folder", json={"initial": initial_dir})
+            picker.assert_called_once_with(str(Path(initial_dir)))
         self.assertEqual(response.status_code, 200)
         data = response.get_json()
         self.assertEqual(data["path"], "C:\\Users\\jhonq\\Music")
         self.assertFalse(data["cancelled"])
-        picker.assert_called_once_with("C:\\Users\\jhonq")
 
     def test_select_folder_cancel_and_error(self):
         client = music_app.app.test_client()

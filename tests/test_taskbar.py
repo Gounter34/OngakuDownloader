@@ -122,10 +122,14 @@ class TaskbarWatcherTests(unittest.TestCase):
             def stop(self):
                 FakeWatcher.stopped = True
 
-        import webview
+        import sys
+        import types
+
+        fake_webview = types.ModuleType("webview")
         fake_window = SimpleNamespace(native=SimpleNamespace(Handle=Handle()), events=SimpleNamespace(shown=[]))
-        with patch.object(webview, "create_window", return_value=fake_window), \
-                patch.object(webview, "start"), \
+        with patch.dict(sys.modules, {"webview": fake_webview}), \
+                patch.object(fake_webview, "create_window", return_value=fake_window, create=True), \
+                patch.object(fake_webview, "start", create=True), \
                 patch("ongaku.taskbar.TaskbarWatcher", FakeWatcher):
             self.assertTrue(desktop.open_window("http://127.0.0.1:1", Path(".")))
         self.assertTrue(FakeWatcher.stopped)
